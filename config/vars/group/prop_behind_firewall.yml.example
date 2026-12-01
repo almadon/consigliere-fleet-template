@@ -1,0 +1,6 @@
+---
+# prop: [behind_firewall]  a host that sits behind a network firewall whose rules you rely on. This tag only stops the
+# "exposed ports" alert; the warning stays in the run's log, and the host's own firewall (ufw and the docker guard) is not changed.
+# The tag does not check that the network firewall exists or what it blocks: that is for whoever adds it. The scanner
+# (util: [exposure]) is what looks at your public addresses from outside.
+firewall_exposed_alert: false

@@ -1,15 +1,16 @@
 # Run reporting and alerts
 
-Every host reconciles itself about every 20 minutes. A host that has `fleet-notify` tells you what happened:
+Every host reconciles itself about every 20 minutes. **Only problems are sent.** A host that has `fleet-notify` tells you:
 
-| Event | Urgency | Message |
-|---|---|---|
-| A run fails (check or apply) | high (tag `alert`) | "update FAILED": the failing task and the start of its error. The same failure is repeated at most every 6 hours. |
-| The first good run after a failure | low (tag `info`) | "update recovered" |
-| An applied run that changed something | low (tag `info`) | How many changes, and in which roles |
-| A config change was rolled back | high (tag `alert`) | What was wrong, and whether the service is running again |
+| Event | Message |
+|---|---|
+| A run fails (check or apply) | "update FAILED": the failing task and the start of its error. The same failure is repeated at most every 6 hours. |
+| A config change was rolled back | What was wrong, and whether the service is running again |
+| A backup mirror or update job fails | The job and the last lines of its log |
+| The exposure watch finds something, or cannot trust a scan | The finding |
+| A container publishes a port that no tag opens | The container and port. A host tagged `prop: [behind_firewall]` does not send this one |
 
-Messages are kept short for a phone; the full text is in the host's logs. Other jobs use `fleet-notify` too, such as the exposure watch and updates. Every run's full output is also kept on the host in `last-run.log`. A host without `fleet-notify` stays silent but still logs.
+Every message body is cut to 300 characters; the full text is in the host's logs. A host without `fleet-notify` stays silent but still logs.
 
 ## Set up: Home Assistant Supernotify
 
@@ -23,9 +24,13 @@ One host, the relay, holds a Home Assistant token. The others send to it over th
 
 Hosts with a container reconciler (Unraid, Alpine), macOS and Windows cannot send yet.
 
-## Quieter
+## Optional notices
 
-Set `RECONCILE_NOTIFY_CHANGES=0` in `/etc/fleet-reconcile.env` on a host to drop the "N change(s) applied" notes. What a priority does (sound, which devices, quiet hours) is set in Supernotify.
+Success, recovery and "cleared" notes are off. To have them: `RECONCILE_NOTIFY_CHANGES=1` or `RECONCILE_NOTIFY_RECOVERY=1` in `/etc/fleet-reconcile.env` on a host, and the role variables `apt_updates_notify_success`, `compose_updates_notify_success` and `exposure_watch_notify_cleared`. What a priority does (sound, which devices, quiet hours) is set in Supernotify.
+
+## Behind a network firewall
+
+`prop: [behind_firewall]` (`config/vars/group/prop_behind_firewall.yml`) stops a host's exposed ports alert. The warning stays in its run log, and no firewall rule changes. The tag checks nothing about the network firewall.
 
 ## Older: Pushover through Apprise
 
