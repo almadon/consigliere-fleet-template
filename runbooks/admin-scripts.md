@@ -17,6 +17,7 @@ Run from the root of this repo on your machine. Except `node.sh key` (which regi
 | `scripts/routes.sh [host]` | Lists every Traefik route per proxy host (names, backends, profiles) and the file each is defined in. The conflict check behind it also runs in `preflight.sh`. |
 | `scripts/publish.sh` | Adds a Traefik route (and optionally a console tile). See `publish-a-service.md`. |
 | `scripts/console.sh init` | Sets up the Muximux console. See `fleet-console.md`. |
+| `scripts/notify.sh relay --relay <host>` | Sets up alerts through Home Assistant Supernotify: checks the token (hidden input), lists people to choose from, offers a test alert, then tags the host, writes the settings and encrypts the secrets. `--hosts a,b` later adds senders. See `run-reporting.md`. |
 | `scripts/notify.sh init [--hosts <host>\|all]` | Turns on run reporting through Pushover: asks for your user key and app token (hidden), tags hosts `feat: [apprise]`, stores the secret `apprise.notify`. See `run-reporting.md`. |
 | `scripts/garage.sh init [--host <host>]` / `webui` | Sets up Garage (S3): tags the host `util: [garage]`, generates and encrypts the cluster secret, the admin API token and the web UI login. `webui` adds the last two to a secret made earlier. See `garage-s3.md`. |
 | `scripts/observability.sh init [--host <host>]` | Sets up Loki and Grafana: asks for Grafana's Pocket ID client id and secret (hidden), generates an admin password, stores them as `grafana.server`, tags the host `util: [loki, grafana]`. See `observability.md`. |
