@@ -10,6 +10,7 @@ under extra_grants, and (2) its age public key is registered in config/access.ym
   scripts/access.sh add-admin <name> <age-public-key>
   scripts/access.sh add-host  <name> <age-public-key>     # key printed by bootstrap.sh
   scripts/access.sh remove-host <name>
+  scripts/access.sh check          every enrolled host has, and may read, the secrets its tags need
   scripts/access.sh sync [--no-update] [--check]
 """
 import glob
@@ -152,6 +153,45 @@ def is_sops(path):
         return any(line.startswith("sops:") for line in fh)
 
 
+def problems(access):
+    """(errors, warnings): secrets a host needs that its next run could not read. Only public data is looked at.
+
+    A host with an age key registered is enrolled, so a missing secret would fail its run: an error. A host without
+    one cannot read anything yet (a new or example host), so the same gap is only a warning."""
+    hostkeys = {str(k).lower(): v for k, v in (access.get("hosts", {}) or {}).items()}
+    _, readers, need, _ = compute(access)
+    errors, warnings = [], []
+    for host in sorted(need):
+        for sc in sorted(need[host]):
+            if not os.path.exists(os.path.join(ROOT, scope_file(sc))):
+                (errors if host in hostkeys else warnings).append(
+                    f"{host} needs the secret {sc}, but {scope_file(sc)} does not exist")
+    for sc in sorted(readers):
+        path = os.path.join(ROOT, scope_file(sc))
+        if not os.path.exists(path) or not is_sops(path):
+            continue   # a missing file is reported above; a plaintext one is refused by preflight.sh
+        meta = load(path, {}).get("sops") or {}
+        can_read = {r.get("recipient") for r in meta.get("age") or []}
+        for host in sorted(readers[sc]):
+            if host in hostkeys and hostkeys[host] not in can_read:
+                errors.append(f"{host} may not read {sc} yet: its key is not in {scope_file(sc)} (run: scripts/access.sh sync)")
+    return errors, warnings
+
+
+def cmd_check(access):
+    """Exit 0: every enrolled host can read what its tags need. 1: it cannot. 3: not checked."""
+    try:
+        errors, warnings = problems(access)
+    except SystemExit as e:   # the framework checkout is missing
+        print(f"WARN: secret coverage not checked: {e}", file=sys.stderr)
+        return 3
+    for w in warnings:
+        print("WARN:", w, file=sys.stderr)
+    for e in errors:
+        print("ERROR:", e, file=sys.stderr)
+    return 1 if errors else 0
+
+
 def cmd_sync(access, update=True, check=False):
     rules, readers, need, warnings = compute(access)
     text = render(rules)
@@ -204,6 +244,8 @@ def main(argv):
     if cmd == "show":
         cmd_show(access)
         return 0
+    if cmd == "check":
+        return cmd_check(access)
     if cmd == "sync":
         return cmd_sync(access, update="--no-update" not in argv, check="--check" in argv)
     print(__doc__)
