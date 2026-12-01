@@ -28,6 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import access      # noqa: E402
 import cw_add      # noqa: E402  (snapshot, restore, sops: the same all-or-nothing helpers)
+import next_steps  # noqa: E402
 import tag_hosts   # noqa: E402
 from hostkind import container_reconciled  # noqa: E402
 
@@ -253,7 +254,9 @@ def run(opts, ask=input, ask_hidden=getpass.getpass, tailnet=None):
         print("Nothing was changed: the files are as they were.", file=sys.stderr)
         raise
     print(f"Sending hosts added: {', '.join(senders)}.")
-    print("Next: scripts/preflight.sh --strict, then commit the changes on a branch and open a pull request.")
+    print(next_steps.text(ROOT, ["config/inventory/hosts.yml", ".sops.yaml", RELAY_SECRET, CLIENT_SECRET, RELAY_VARS, CLIENT_VARS],
+                          "feat(notify): set up the alert relay" if first else "feat(notify): add alert senders",
+                          "notify-relay-setup" if first else "notify-senders-" + "-".join(senders)))
 
 
 def main(argv):
