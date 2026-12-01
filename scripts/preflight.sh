@@ -32,6 +32,18 @@ if [ -x scripts/access.sh ] && [ -f config/access.yml ]; then
   fi
 fi
 
+# Every secret a host's tags need must exist and be readable by it, or that host's next run stops. Exit 1 is a real
+# gap; anything else (no framework checkout, no Python) means it could not be checked.
+if [ -x scripts/access.sh ] && [ -f config/access.yml ]; then
+  cov=0; scripts/access.sh check || cov=$?
+  if [ "$cov" = 1 ]; then
+    rc=1
+  elif [ "$cov" != 0 ]; then
+    echo "WARN: could not check that hosts have the secrets their tags need" >&2
+    [ "$strict" = 1 ] && rc=1
+  fi
+fi
+
 left="$(grep -rnE 'CHANGE-?ME' config --include='*.yml' --exclude='*.example' --exclude-dir=secrets || true)"
 if [ -n "$left" ]; then
   echo "Placeholders still to fill in:" >&2

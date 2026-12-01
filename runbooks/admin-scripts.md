@@ -21,10 +21,10 @@ Run from the root of this repo on your machine. Except `node.sh key` (which regi
 | `scripts/garage.sh init [--host <host>]` / `webui` | Sets up Garage (S3): tags the host `util: [garage]`, generates and encrypts the cluster secret, the admin API token and the web UI login. `webui` adds the last two to a secret made earlier. See `garage-s3.md`. |
 | `scripts/observability.sh init [--host <host>]` | Sets up Loki and Grafana: asks for Grafana's Pocket ID client id and secret (hidden), generates an admin password, stores them as `grafana.server`, tags the host `util: [loki, grafana]`. See `observability.md`. |
 | `scripts/beszel-add.sh --hosts <host>\|all\|a,b` | Rolls the Beszel agent out: tags hosts `prop: [beszel]` and stores the hub key and token (`secret beszel.agent`). Roll out in stages: one host first (it asks for the key and token), then `--hosts all`. `--replace` rotates the secret. |
-| `scripts/cw-add.sh <certificate> [url]` | Tests a Cert Warden certificate's two API keys with a real download, then stores them as `cw.<name>`. The host must already carry `cert: [<name>]`. |
+| `scripts/cw-add.sh <certificate> --host <host>` | One step after the certificate exists in Cert Warden: adds `cert: [<name>]` to the host, tests the two API keys with a real download and stores them as `cw.<name>`. If anything fails, nothing changes. |
 | `scripts/access.sh sync` / `add-host` / `remove-host` / `show` | Who can read which secret, derived from the host table. |
 | `scripts/secrets.sh create\|edit\|view\|rotate <scope>` | Work with sops secrets. |
-| `scripts/preflight.sh [--strict]` | Refuses plaintext secrets and placeholders; the commit hook. |
+| `scripts/preflight.sh [--strict]` | Refuses plaintext secrets, placeholders, and a host that lacks (or may not read) a secret its tags need; the commit hook. |
 
 Hosts apply a push on their next reconcile (about 20 minutes), or immediately with `systemctl start fleet-reconcile`
 on the host.

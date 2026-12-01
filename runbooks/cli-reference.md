@@ -90,11 +90,10 @@ A scope is `<kind>.<name>` = `config/secrets/<kind>/<name>.yml`, for example `ar
 Grants come from the tags in `hosts.yml` through the tag manifests; `sync` rewrites `.sops.yaml` and re-encrypts every secret to match. After `remove-host`, `rotate` what that host could read and change the values.
 
 ### `scripts/preflight.sh [--strict]`
-Refuses plaintext or legacy secrets, a stale `.sops.yaml`, `CHANGEME` placeholders (fatal with `--strict`) and conflicting Traefik routes. The commit hook runs it (enable once per clone: `git config core.hooksPath .githooks`). Run `--strict` before you push.
+Refuses plaintext or legacy secrets, a stale `.sops.yaml`, `CHANGEME` placeholders (fatal with `--strict`), conflicting Traefik routes, and a host that lacks (or may not read) a secret its tags need, because that host's next run would stop (`scripts/access.sh check`; a host with no age key registered yet only gets a warning). The commit hook runs it (enable once per clone: `git config core.hooksPath .githooks`). Run `--strict` before you push.
 
-### `scripts/cw-add.sh <certificate> [cert-warden-url]`
-Stores a Cert Warden certificate's two API keys as the secret `cw.<name>` after testing them with a real download (HTTP 200). The certificate name must match Cert Warden exactly and at least one
-host must already have `cert: [<name>]` in `hosts.yml`. Asks for both keys (hidden).
+### `scripts/cw-add.sh <certificate> --host <host>[,<host>...] [--url <cert-warden-url>]`
+Create the certificate in Cert Warden first, under exactly this name. Then this one command adds `cert: [<name>]` to the host(s), asks for the two API keys (hidden), tests them with a real download (HTTP 200) and stores them as the secret `cw.<name>`. The Cert Warden address comes from the host's variables (`certwarden_agent_server_urls`, then `certwarden_agent_server_url`), so `--url` is only for when they do not say. If the secret already exists, it just tags the host and lets it read the secret. If any step fails, the files are put back. Without `--host`, a host must already carry the tag.
 
 ## Feature setup (tag + secret in one safe step)
 
