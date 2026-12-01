@@ -25,6 +25,7 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import access      # noqa: E402
+import next_steps  # noqa: E402
 import tag_hosts   # noqa: E402
 
 ROOT = access.ROOT
@@ -217,7 +218,8 @@ def run(cert, new_hosts, url, ask=getpass.getpass):
         restore(saved)
         print("Nothing was changed: the files are as they were.", file=sys.stderr)
         raise
-    print("Next: scripts/preflight.sh --strict, then commit the changes on a branch and open a pull request.")
+    print(next_steps.text(ROOT, ["config/inventory/hosts.yml", ".sops.yaml", rel], f"feat(certs): add the {cert} certificate",
+                          "cert-" + re.sub(r"[^A-Za-z0-9-]+", "-", cert).strip("-")))
 
 
 def main(argv):
