@@ -16,6 +16,8 @@ import re
 import subprocess
 import sys
 
+import next_steps
+
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 HOSTS = os.path.join(ROOT, "config", "inventory", "hosts.yml")
 VARS = os.path.join(ROOT, "config", "vars", "group", "util_muximux.yml")
@@ -47,6 +49,7 @@ def tag_host(host):
 
 
 def main(argv):
+    before = next_steps.snapshot(ROOT)
     if "-h" in argv or "--help" in argv:
         print(__doc__)
         return 0
@@ -90,8 +93,7 @@ def main(argv):
     p = subprocess.run([os.path.join(ROOT, "scripts", "preflight.sh"), "--strict"], cwd=ROOT, capture_output=True, text=True)
     print("Preflight:", "ok" if p.returncode == 0 else "FAILED\n" + (p.stdout + p.stderr)[-600:])
     subprocess.run(["git", "status", "--short"], cwd=ROOT)
-    print("\nReview it, then:  git add -A && git commit -m 'fleet console' && git push")
-    print(f"{host} starts the console on its next run (within ~20 minutes).")
+    print(next_steps.since(ROOT, before, "feat(console): set up the fleet console", "setup-console", after=[f"{host} starts the console on its next run."]))
     return 0 if p.returncode == 0 else 1
 
 

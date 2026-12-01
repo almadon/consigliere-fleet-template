@@ -208,7 +208,7 @@ def cmd_missing(hosts, word):
         for i, s in enumerate(steps, 1):
             print(f"      {i}. {s.format(host=n)}")
         print()
-    print("Then: scripts/preflight.sh --strict && git add -A && git commit && git push. The host picks it up on its next run.")
+    print("Then ship it through a pull request (runbooks/admin-scripts.md, 'Shipping a change'). The host picks it up on its next run after the merge.")
     return 0
 
 
@@ -380,9 +380,9 @@ def cmd_onboard(hosts, name, typ, docker, write):
     steps = [
         f"On the node: set its hostname to {n}  (hostnamectl set-hostname {n}); for an LXC also enable /dev/net/tun (see runbooks/adding-a-node.md).",
         f"Join the tailnet with a TAGGED, one-off auth key; the node must show as {n} in the Tailscale admin console.",
-        "Commit and push the entry above (scripts/preflight.sh --strict first).",
+        "Ship the entry above through a pull request (runbooks/admin-scripts.md, 'Shipping a change'), and merge it.",
         "On the node run bootstrap.sh (it detects Debian/Ubuntu, Unraid or macOS by itself), as in runbooks/adding-a-node.md.",
-        f"When it prints the age key:  scripts/access.sh add-host {n} <key>  &&  scripts/access.sh sync, then commit and push, and press Enter on the node.",
+        f"When it prints the age key:  scripts/access.sh add-host {n} <key>  &&  scripts/access.sh sync, ship that through a pull request, and only after merging it press Enter on the node.",
     ]
     if docker:
         steps.append(f"Arcane: add an edge agent for {n} in the manager, then put arcane_agent_token in config/vars/host/{n}.yml (or set arcane_agent_skip: true).")

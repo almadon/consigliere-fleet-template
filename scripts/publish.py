@@ -16,6 +16,8 @@ import re
 import subprocess
 import sys
 
+import next_steps
+
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 HOSTS = os.path.join(ROOT, "config", "inventory", "hosts.yml")
 CONSOLE = os.path.join(ROOT, "config", "vars", "group", "util_muximux.yml")
@@ -86,6 +88,7 @@ def all_domains():
 
 
 def main(argv):
+    before = next_steps.snapshot(ROOT)
     if "-h" in argv or "--help" in argv:
         print(__doc__)
         return 0
@@ -139,7 +142,7 @@ def main(argv):
     subprocess.run(["git", "diff", "--stat"], cwd=ROOT)
     print(f"\nStill to do:\n  - DNS: an A record for {domain}"
           f" (skip it if a wildcard record already points at {host})\n  - {host} must serve a certificate that covers {domain}" + (f" ({cert}: put it in its cert: list)" if cert else " (none of the certificates in the host table matches this name)"))
-    print("Review it, then:  git add -A && git commit -m 'publish " + domain + "' && git push")
+    print(next_steps.since(ROOT, before, f"feat(routes): publish {domain}", "publish-" + re.sub(r"[^A-Za-z0-9-]+", "-", domain)))
     return 0 if p.returncode == 0 else 1
 
 

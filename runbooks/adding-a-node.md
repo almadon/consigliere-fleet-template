@@ -20,5 +20,5 @@
    Without the token it prints the host's deploy key and waits; add it as a
    **read-only** deploy key on `<you>/<fleet-name>`. It then prints the host's age public
    key: run `scripts/access.sh add-host <name> <key>` and `scripts/access.sh sync`,
-   commit and push, then press Enter. The first run is check-only; approve the apply.
+   ship it through a pull request and merge it, then press Enter. The first run is check-only; approve the apply.
 4. `scripts/preflight.sh --strict` should pass before you push config changes.

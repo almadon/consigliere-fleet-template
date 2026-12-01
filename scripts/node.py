@@ -6,9 +6,9 @@
                                    registration when the node prints its age key
   scripts/node.sh edit <name>      change what an existing node runs (the same questions, with the current answers)
   scripts/node.sh key <name> [age-key]
-                                   finish a node's registration: store its age key, re-encrypt its secrets, commit, push
+                                   finish a node's registration: store its age key and re-encrypt its secrets
 
-Every question has a default (press Enter). Nothing is committed or pushed without asking. Ctrl-C at any point
+Every question has a default (press Enter). It never commits or pushes: it prints how to ship the change through a pull request. Ctrl-C at any point
 leaves the files exactly as they were until the "Write it?" question.
 """
 import os
@@ -19,6 +19,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import access as A  # noqa: E402
+
+import next_steps
 
 ROOT = A.ROOT
 HOSTS = A.HOSTS
@@ -201,17 +203,15 @@ def missing_cert_secrets(certs):
     return [c for c in certs if not os.path.exists(os.path.join(ROOT, "config", "secrets", "cw", f"{c}.yml"))]
 
 
-def warn_cert_secrets(name, certs):
-    """A host with a cert: tag whose secret does not exist fails its run, so never offer to push in that state."""
+def cert_steps(certs):
+    """(files still to be created, what to do first). A host with a cert: tag whose secret does not exist fails its run."""
     miss = missing_cert_secrets(certs)
     if not miss:
-        return False
-    print("\nBefore this can be pushed, each certificate needs its Cert Warden keys stored (a host with a cert tag but no "
-          "secret fails its run).\nThe tag is written locally now, so these work:")
-    for c in miss:
-        print(f"  scripts/cw-add.sh {c} <that Cert Warden's URL>")
-    print("Then commit and push everything together:  git add -A && git commit -m 'add: " + name + "' && git push")
-    return True
+        return [], []
+    steps = ["Each certificate needs its Cert Warden keys stored first (a host with a cert tag but no secret fails its run):"]
+    steps += [f"scripts/cw-add.sh {c}" for c in miss]
+    steps.append("cw-add prints its own shipping steps: ignore those and use the ones below, which include everything.")
+    return [f"config/secrets/cw/{c}.yml" for c in miss], steps
 
 
 def validate_and_show(touched):
@@ -220,14 +220,6 @@ def validate_and_show(touched):
     print("Check (preflight):", "ok" if ok else "FAILED\n" + (p.stdout + p.stderr)[-700:])
     subprocess.run(["git", "status", "--short"] + touched, cwd=ROOT)
     return ok
-
-
-def commit_push(message):
-    subprocess.run(["git", "add", "-A"], cwd=ROOT)
-    subprocess.run(["git", "commit", "-q", "-m", message + "\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"], cwd=ROOT)
-    r = subprocess.run(["git", "push"], cwd=ROOT, capture_output=True, text=True)
-    print((r.stdout + r.stderr).strip().splitlines()[-1] if (r.stdout + r.stderr).strip() else "pushed")
-    return r.returncode == 0
 
 
 def node_steps(name, typ, docker):
@@ -245,7 +237,7 @@ def node_steps(name, typ, docker):
     print(f"      curl -fsSLO https://raw.githubusercontent.com/almadon/Consigliere/main/hosts/bootstrap/bootstrap.sh")
     print(f"      FRAMEWORK_REPO_URL={FRAMEWORK_URL} \\\n      FLEET_CONFIG_REPO_URL={fleet_ssh_url()} \\\n      bash bootstrap.sh")
     print(f" {n}. It prints a deploy key (add it as READ-ONLY on the fleet repo) and then an age key (age1...).")
-    print(f"    Back here: scripts/node.sh key {name}   (paste the age key; it registers, re-encrypts, commits and pushes)")
+    print(f"    Back here: scripts/node.sh key {name}   (paste the age key; it registers, re-encrypts, and shows how to ship it)")
 
 
 # ------------------------------------------------------------------------------------------------ commands
@@ -277,6 +269,7 @@ def build_vals(typ, org, site, chosen, certs, secret_ok, existing=None):
 
 
 def cmd_add(argv):
+    before = next_steps.snapshot(ROOT)
     name = (argv[0] if argv else ask("Node name (its Tailscale hostname, lowercase)", None, lambda v: None if NAME_RE.match(v) else "letters, digits and dashes, lowercase")).lower()
     if not NAME_RE.match(name):
         sys.exit("ERROR: the name must be lowercase letters, digits and dashes.")
@@ -332,9 +325,9 @@ def cmd_add(argv):
     if not ok:
         print("Fix the problem above (the wizard changed only the files listed).")
         return 1
-    held = warn_cert_secrets(name, certs)
-    if not held and confirm("Commit and push this now?", False):
-        commit_push(f"add: {name} (wizard)")
+    later, first = cert_steps(certs)
+    print(next_steps.since(ROOT, before, f"feat(hosts): add {name}", f"add-{name}", later_files=later, before_steps=first,
+                           after=["Then set up the node, with the steps below."]))
     node_steps(name, typ, "docker" in chosen)
     if "docker" in chosen and not token:
         print(f"\nArcane: mint a token for {name} in the Arcane manager, then run  scripts/node.sh edit {name}  or put arcane_agent_token in config/vars/host/{name}.yml.")
@@ -342,6 +335,7 @@ def cmd_add(argv):
 
 
 def cmd_edit(argv):
+    before = next_steps.snapshot(ROOT)
     if not argv:
         sys.exit("usage: scripts/node.sh edit <name>")
     name = argv[0].lower()
@@ -392,13 +386,14 @@ def cmd_edit(argv):
     # new tags can mean new secrets for this host: refresh the encryption rules
     subprocess.run([os.path.join(ROOT, "scripts", "access.sh"), "sync"], cwd=ROOT, capture_output=True)
     ok = validate_and_show(["config/inventory/hosts.yml", ".sops.yaml", "config/secrets"])
-    held = warn_cert_secrets(name, certs)
-    if ok and not held and confirm("Commit and push this now?", False):
-        commit_push(f"{name}: change what it runs (wizard)")
+    if ok:
+        later, first = cert_steps(certs)
+        print(next_steps.since(ROOT, before, f"chore(hosts): change what {name} runs", f"edit-{name}", later_files=later, before_steps=first))
     return 0 if ok else 1
 
 
 def cmd_key(argv):
+    before = next_steps.snapshot(ROOT)
     if not argv:
         sys.exit("usage: scripts/node.sh key <name> [age-key]")
     name = argv[0].lower()
@@ -410,9 +405,9 @@ def cmd_key(argv):
         sys.exit("ERROR: " + (r.stderr or r.stdout).strip()[-300:])
     subprocess.run([os.path.join(ROOT, "scripts", "access.sh"), "sync"], cwd=ROOT, capture_output=True)
     ok = validate_and_show(["config/access.yml", ".sops.yaml", "config/secrets"])
-    if ok and confirm("Commit and push this now?", True):
-        commit_push(f"add: {name} age key (wizard)")
-        print(f"\nBack on the node, press Enter: it applies its first run. Then:  scripts/audit.sh node {name}")
+    if ok:
+        print(next_steps.since(ROOT, before, f"chore(hosts): register the age key of {name}", f"key-{name}",
+                               after=["Only now, back on the node, press Enter: it applies its first run.", f"Then:  scripts/audit.sh node {name}"]))
     return 0 if ok else 1
 
 
