@@ -18,6 +18,8 @@ import secrets
 import subprocess
 import sys
 
+import next_steps
+
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 HOSTS = os.path.join(ROOT, "config", "inventory", "hosts.yml")
 SECRET = os.path.join(ROOT, "config", "secrets", "grafana", "server.yml")
@@ -50,6 +52,7 @@ def tag_host(host):
 
 
 def main(argv):
+    before = next_steps.snapshot(ROOT)
     if "-h" in argv or "--help" in argv:
         print(__doc__)
         return 0
@@ -95,8 +98,7 @@ def main(argv):
     p = subprocess.run([os.path.join(ROOT, "scripts", "preflight.sh"), "--strict"], cwd=ROOT, capture_output=True, text=True)
     print("Preflight:", "ok" if p.returncode == 0 else "FAILED\n" + (p.stdout + p.stderr)[-600:])
     subprocess.run(["git", "status", "--short"], cwd=ROOT)
-    print(f"\nReview it, then:  git add -A && git commit -m 'loki and grafana' && git push\n"
-          f"{host} starts Loki and Grafana on its next run (within ~20 minutes).")
+    print(next_steps.since(ROOT, before, "feat(observability): set up Loki and Grafana", "setup-observability", after=[f"{host} starts Loki and Grafana on its next run."]))
     dd = os.path.join(ROOT, "config", "vars", "host", f"{host}.yml")
     if os.path.exists(dd) and re.search(r"^data_disk_device:\s*\S", open(dd).read(), re.M):
         print("NOTE: that run also formats the data disk named in vars/host/%s.yml if it is blank (a disk with a filesystem is never touched)." % host)

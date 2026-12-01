@@ -24,6 +24,8 @@ import subprocess
 import sys
 import urllib.request
 
+import next_steps
+
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 HOSTS = os.path.join(ROOT, "config", "inventory", "hosts.yml")
 ALLVARS = os.path.join(ROOT, "config", "vars", "group", "all.yml")
@@ -95,6 +97,7 @@ def add_tag(lines, todo):
 
 
 def main(argv):
+    before = next_steps.snapshot(ROOT)
     if "-h" in argv or "--help" in argv:
         print(__doc__)
         return 0
@@ -137,7 +140,7 @@ def main(argv):
         p = subprocess.run([os.path.join(ROOT, "scripts", "preflight.sh"), "--strict"], cwd=ROOT, capture_output=True, text=True)
         print("Preflight:", "ok" if p.returncode == 0 else "FAILED\n" + (p.stdout + p.stderr)[-600:])
         subprocess.run(["git", "diff", "--stat"], cwd=ROOT)
-        print("\nReview it, then:  git add -A && git commit -m 'beszel agents' && git push")
+        print(next_steps.since(ROOT, before, "feat(beszel): add Beszel agents", "beszel-agents"))
         return 0 if p.returncode == 0 else 1
 
     key = os.environ.get("BESZEL_KEY") or input("Hub public key (Add system dialog; starts with ssh-ed25519): ").strip()
@@ -173,8 +176,7 @@ def main(argv):
     p = subprocess.run([os.path.join(ROOT, "scripts", "preflight.sh"), "--strict"], cwd=ROOT, capture_output=True, text=True)
     print("Preflight:", "ok" if p.returncode == 0 else "FAILED\n" + (p.stdout + p.stderr)[-600:])
     subprocess.run(["git", "diff", "--stat"], cwd=ROOT)
-    print("\nReview it, then:  git add -A && git commit -m 'beszel agents' && git push")
-    print("Every tagged host installs the agent on its next run (within ~20 minutes), and appears in the hub by itself.")
+    print(next_steps.since(ROOT, before, "feat(beszel): add Beszel agents", "beszel-agents", after=["Each tagged host installs the agent on its next run and appears in the hub by itself."]))
     return 0 if p.returncode == 0 else 1
 
 

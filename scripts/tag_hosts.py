@@ -14,6 +14,8 @@ import re
 import subprocess
 import sys
 
+import next_steps
+
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 HOSTS = os.path.join(ROOT, "config", "inventory", "hosts.yml")
 DIMS = ("type", "org", "site", "util", "feat", "cert", "prop", "fw")
@@ -87,6 +89,7 @@ def apply(lines, dim, value, wanted, skip, remove):
 
 
 def main(argv):
+    before = next_steps.snapshot(ROOT)
     if len(argv) < 3 or argv[0] in ("-h", "--help") or argv[0] not in ("add", "remove"):
         print(__doc__)
         return 0 if argv and argv[0] in ("-h", "--help") else 2
@@ -115,7 +118,7 @@ def main(argv):
     p = subprocess.run([os.path.join(ROOT, "scripts", "preflight.sh"), "--strict"], cwd=ROOT, capture_output=True, text=True)
     print("Preflight:", "ok" if p.returncode == 0 else "FAILED\n" + (p.stdout + p.stderr)[-600:])
     subprocess.run(["git", "diff", "--stat"], cwd=ROOT)
-    print("\nReview it, then:  git add -A && git commit -m '" + f"{dim}: {value}" + "' && git push")
+    print(next_steps.since(ROOT, before, f"chore(hosts): {action} {dim} {value}", f"tag-{dim}-" + re.sub(r"[^A-Za-z0-9-]+", "-", value)))
     return 0 if p.returncode == 0 else 1
 
 

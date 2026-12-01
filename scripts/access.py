@@ -25,6 +25,8 @@ try:
 except ImportError:
     sys.exit("ERROR: PyYAML is required (it comes with Ansible: use the python3 that runs ansible)")
 
+import next_steps
+
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 ACCESS = os.path.join(ROOT, "config", "access.yml")
 HOSTS = os.path.join(ROOT, "config", "inventory", "hosts.yml")
@@ -232,14 +234,15 @@ def main(argv):
         name = argv[1] if cmd == "add-admin" else argv[1].lower()   # host names are case-insensitive
         access.setdefault("admins" if cmd == "add-admin" else "hosts", {})[name] = argv[2]
         save_access(access)
-        print(f"Registered {argv[1]}. Next: scripts/access.sh sync")
+        print(f"Registered {argv[1]}. Now run this (it then shows how to ship the change):\n   scripts/access.sh sync")
         return 0
     if cmd == "remove-host":
         hosts = access.get("hosts") or {}
         for k in [k for k in hosts if str(k).lower() == argv[1].lower()]:
             hosts.pop(k)
         save_access(access)
-        print(f"Removed {argv[1]}. Next: scripts/access.sh sync, then ROTATE the secrets it could read (it has seen them).")
+        print(f"Removed {argv[1]}. Now run this (it then shows how to ship the change):\n   scripts/access.sh sync\n"
+              "Also ROTATE the secrets it could read: it has seen them.")
         return 0
     if cmd == "show":
         cmd_show(access)
@@ -247,7 +250,12 @@ def main(argv):
     if cmd == "check":
         return cmd_check(access)
     if cmd == "sync":
-        return cmd_sync(access, update="--no-update" not in argv, check="--check" in argv)
+        rc = cmd_sync(access, update="--no-update" not in argv, check="--check" in argv)
+        if rc == 0 and "--check" not in argv:
+            changed = ["config/access.yml", "config/inventory/hosts.yml", ".sops.yaml", "config/secrets"]
+            if next_steps.changed_files(ROOT, changed):
+                print(next_steps.text(ROOT, changed, "chore(secrets): update who can read secrets", "secret-readers"))
+        return rc
     print(__doc__)
     return 2
 

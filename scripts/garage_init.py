@@ -17,6 +17,8 @@ import secrets
 import subprocess
 import sys
 
+import next_steps
+
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 HOSTS = os.path.join(ROOT, "config", "inventory", "hosts.yml")
 VARS = os.path.join(ROOT, "config", "vars", "group", "util_garage.yml")
@@ -79,15 +81,16 @@ def write_secret(data):
             os.remove(tmp)
 
 
-def finish(host, msg):
+def finish(host, msg, before):
     p = subprocess.run([os.path.join(ROOT, "scripts", "preflight.sh"), "--strict"], cwd=ROOT, capture_output=True, text=True)
     print("Preflight:", "ok" if p.returncode == 0 else "FAILED\n" + (p.stdout + p.stderr)[-600:])
     subprocess.run(["git", "status", "--short"], cwd=ROOT)
-    print(f"\nReview it, then:  git add -A && git commit -m 'garage' && git push\n{msg}")
+    print(next_steps.since(ROOT, before, "feat(garage): set up Garage", "setup-garage", after=[msg]))
     return 0 if p.returncode == 0 else 1
 
 
 def main(argv):
+    before = next_steps.snapshot(ROOT)
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__)
         return 0
@@ -109,7 +112,7 @@ def main(argv):
         data.update(added)
         write_secret(data)
         print("Added to config/secrets/garage/server.yml: " + ", ".join(added) + "  (read the password: scripts/secrets.sh view garage.server)")
-        return finish(host, f"{host} starts the web UI on its next run (within ~20 minutes).")
+        return finish(host, f"{host} starts the web UI on its next run (within ~20 minutes).", before)
     if mode != "init":
         die("usage: scripts/garage.sh init|webui")
     if not os.path.exists(VARS):
@@ -127,7 +130,7 @@ def main(argv):
     data.update(webui_values())
     write_secret(data)
     print("Wrote config/secrets/garage/server.yml (encrypted, generated here; the web UI password: scripts/secrets.sh view garage.server).")
-    return finish(host, f"{host} starts Garage on its next run (within ~20 minutes).")
+    return finish(host, f"{host} starts Garage on its next run (within ~20 minutes).", before)
 
 
 if __name__ == "__main__":

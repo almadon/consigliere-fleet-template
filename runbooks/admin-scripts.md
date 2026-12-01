@@ -2,7 +2,7 @@
 
 The full reference (every command, flag and environment variable) is in `cli-reference.md`; this page is the by-task overview.
 
-Run from the root of this repo on your machine. Except `node.sh key` (which registers, commits and pushes), none of them commits or pushes; each shows what it changed, runs
+Run from the root of this repo on your machine. None of them commits or pushes; each shows what it changed, runs
 `scripts/preflight.sh --strict`, and leaves the review to you. Every script has `--help`.
 
 | Script | What it does |
@@ -29,3 +29,14 @@ Run from the root of this repo on your machine. Except `node.sh key` (which regi
 
 Hosts apply a push on their next reconcile (about 20 minutes), or immediately with `systemctl start fleet-reconcile`
 on the host.
+
+## Shipping a change
+
+A push to `main` deploys, so changes go through a branch and a pull request. A script that changes files ends by printing these steps with the real folder, branch and file names. **Wherever a runbook says "commit and push", do this:**
+
+1. `git switch -c <branch-name>`, if you are on `main`. Uncommitted changes come with you; no stash is needed.
+2. `scripts/preflight.sh --strict`
+3. `git add -- <files>`, naming the files. Not `git add -A`, which also takes unrelated files.
+4. `git commit -m "type(scope): what changed"`
+5. `git push -u <remote> <branch-name>`
+6. `gh pr create --base main --head <branch-name> --fill`, then review and merge it on GitHub.

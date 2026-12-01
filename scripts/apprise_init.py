@@ -16,6 +16,8 @@ import secrets
 import subprocess
 import sys
 
+import next_steps
+
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 HOSTS = os.path.join(ROOT, "config", "inventory", "hosts.yml")
 VARS = os.path.join(ROOT, "config", "vars", "group", "util_notify.yml")
@@ -52,6 +54,7 @@ def tag_host(host):
 
 
 def main(argv):
+    before = next_steps.snapshot(ROOT)
     if "-h" in argv or "--help" in argv:
         print(__doc__)
         return 0
@@ -102,7 +105,7 @@ def main(argv):
     p = subprocess.run([os.path.join(ROOT, "scripts", "preflight.sh"), "--strict"], cwd=ROOT, capture_output=True, text=True)
     print("Preflight:", "ok" if p.returncode == 0 else "FAILED\n" + (p.stdout + p.stderr)[-600:])
     subprocess.run(["git", "status", "--short"], cwd=ROOT)
-    print(f"\nReview it, then:  git add -A && git commit -m 'notify: Apprise API' && git push\nThen: scripts/reconcile-now.sh {host}")
+    print(next_steps.since(ROOT, before, "feat(notify): set up the Apprise API server", "setup-apprise", after=[f"To apply it now instead of waiting: scripts/reconcile-now.sh {host}"]))
     return 0 if p.returncode == 0 else 1
 
 

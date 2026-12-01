@@ -17,6 +17,8 @@ import re
 import subprocess
 import sys
 
+import next_steps
+
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 HOSTS = os.path.join(ROOT, "config", "inventory", "hosts.yml")
 SECRET = os.path.join(ROOT, "config", "secrets", "shodan", "api.yml")
@@ -79,6 +81,7 @@ def on_host(host, cmd):
 
 
 def main(argv):
+    before = next_steps.snapshot(ROOT)
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__)
         return 0
@@ -98,13 +101,13 @@ def main(argv):
         p = subprocess.run([os.path.join(ROOT, "scripts", "preflight.sh"), "--strict"], cwd=ROOT, capture_output=True, text=True)
         print("Preflight:", "ok" if p.returncode == 0 else "FAILED\n" + (p.stdout + p.stderr)[-600:])
         subprocess.run(["git", "status", "--short"], cwd=ROOT)
-        print(f"\nReview it, then:  git add -A && git commit -m 'exposure watch' && git push\nThen: scripts/reconcile-now.sh {host}   and   scripts/exposure.sh learn --host {host}")
+        print(next_steps.since(ROOT, before, "feat(exposure): set up the exposure watch", "setup-exposure-watch", after=[f"scripts/reconcile-now.sh {host}", f"scripts/exposure.sh learn --host {host}"]))
         return 0 if p.returncode == 0 else 1
     if mode == "key":
         key = ask_key()
         write_secret(key)
         print("Stored the Shodan API key (encrypted)." if key else "Key cleared: the free InternetDB will be used.")
-        print("Review, commit and push; the scanner host picks it up on its next run (or: scripts/reconcile-now.sh <host>).")
+        print(next_steps.since(ROOT, before, "chore(exposure): change the Shodan key", "exposure-key", after=["The scanner host picks it up on its next run (or: scripts/reconcile-now.sh <host>)."]))
         return 0
     if mode in ("learn", "check", "run"):
         flag = {"learn": " --learn", "check": " --dry-run", "run": ""}[mode]

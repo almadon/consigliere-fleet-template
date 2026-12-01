@@ -1,7 +1,7 @@
 # Command-line reference (fleet repo)
 
 Every script in `scripts/`, run from the root of this repo on your admin machine. `--help` on any of them prints its own summary.
-Unless a row says so, **a script never commits or pushes**: it edits files, runs `scripts/preflight.sh --strict` and shows you the diff; you review, commit and push.
+**A script never commits or pushes.** It edits files, runs the preflight where it applies, and prints the folder, branch, changed files and the commands to ship them through a pull request (`admin-scripts.md`, "Shipping a change").
 Host-side commands (`bootstrap.sh`, `reconcile.sh`, `fleet-notify`) are in the framework's `docs/cli-reference.md`.
 
 Environment you may want in your shell profile:
@@ -30,7 +30,7 @@ Bitwarden's agent has no such file, nothing is offered, and the server seems to 
 |---|---|
 | `node.sh add [name]` | Asks what the node is (type, site, what it runs), writes `hosts.yml` (and its vars file), checks it, prints the steps to run on the node. Can finish the registration when the node prints its age key |
 | `node.sh edit <name>` | The same questions with the current answers, to change what an existing node runs |
-| `node.sh key <name> [age-key]` | Finish registration: stores the node's age key, re-encrypts its secrets, **commits and pushes** (after asking) |
+| `node.sh key <name> [age-key]` | Finish registration: stores the node's age key and re-encrypts its secrets; merge that change before pressing Enter on the node |
 
 ### `scripts/audit.sh`: what each node has and lacks (read-only)
 | Command | What it does |
