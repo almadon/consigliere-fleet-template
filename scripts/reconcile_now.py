@@ -100,7 +100,9 @@ def ssh(ip, cmd, timeout=90):
     if port:
         opts += ["-p", port]
     try:
-        r = subprocess.run(["ssh", "-n", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "-o", "StrictHostKeyChecking=accept-new",
+        # Lend the host nothing, whatever ssh_config says. ssh keeps the first value of an option, so these come before opts.
+        r = subprocess.run(["ssh", "-n", "-o", "ForwardAgent=no", "-o", "ForwardX11=no", "-o", "ClearAllForwardings=yes",
+                            "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "-o", "StrictHostKeyChecking=accept-new",
                             *opts, f"root@{ip}", cmd], capture_output=True, text=True, timeout=timeout)
         return r.returncode, (r.stdout + r.stderr).strip()
     except Exception as e:  # noqa: BLE001
