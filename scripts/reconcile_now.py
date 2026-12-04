@@ -127,6 +127,11 @@ def summarize(text):
     return recap, names
 
 
+def keeping_status(command, lines=5000):
+    """A shell line that prints the end of command's output and exits with command's own status. A plain `command | tail` exits with tail's, so a failed run looked like a success."""
+    return f"out=$({command} 2>&1); rc=$?; printf '%s\\n' \"$out\" | tail -n {lines}; exit $rc"
+
+
 def one(name, host, peer, check, wait, timeout):
     if not peer or not peer["ip"]:
         return name, "not on the tailnet", ""
@@ -135,7 +140,7 @@ def one(name, host, peer, check, wait, timeout):
     ip = peer["ip"]
     if container_reconciled(host):
         mode = "check" if check else "apply"
-        cmd = f"docker exec -e RECONCILE_MODE={mode} consigliere-reconcile consigliere-loop once 2>&1 | tail -400"
+        cmd = keeping_status(f"docker exec -e RECONCILE_MODE={mode} consigliere-reconcile consigliere-loop once")
         if not wait:
             cmd = f"nohup sh -c 'docker exec -e RECONCILE_MODE={mode} consigliere-reconcile consigliere-loop once' >/dev/null 2>&1 & echo started"
         rc, out = ssh(ip, cmd, timeout=timeout)
@@ -144,14 +149,14 @@ def one(name, host, peer, check, wait, timeout):
         recap, names = summarize(out)
         return name, ("ok" if rc == 0 else f"FAILED (exit {rc})") + f"  {recap}", "; ".join(names[:6])
     if check:
-        cmd = ("set -a; . /etc/fleet-reconcile.env; set +a; RECONCILE_MODE=check "
-               "/opt/fleet-reconcile/framework/hosts/bootstrap/reconcile.sh 2>&1 | tail -600")
+        cmd = "set -a; . /etc/fleet-reconcile.env; set +a; " + keeping_status("env RECONCILE_MODE=check /opt/fleet-reconcile/framework/hosts/bootstrap/reconcile.sh")
         rc, out = ssh(ip, cmd, timeout=timeout)
         recap, names = summarize(out)
         return name, ("check done" if rc == 0 else f"check FAILED (exit {rc})") + f"  {recap}", "would change: " + "; ".join(names[:6]) if names else ""
-    started = time.strftime("%Y-%m-%d %H:%M:%S")
-    rc, out = ssh(ip, "touch /opt/fleet-reconcile/force-run; systemctl start --no-block fleet-reconcile && echo started")
-    if rc != 0:
+    # The host's own clock marks the start: journalctl reads a time in the host's time zone, not this machine's.
+    rc, out = ssh(ip, "date +%s; touch /opt/fleet-reconcile/force-run; systemctl start --no-block fleet-reconcile")
+    started = out.splitlines()[0].strip() if out else ""
+    if rc != 0 or not started.isdigit():
         return name, f"could not start: {out[-80:]}", ""
     if not wait:
         return name, "started", ""
@@ -165,7 +170,7 @@ def one(name, host, peer, check, wait, timeout):
     else:
         return name, f"still running after {timeout}s", ""
     rc, out = ssh(ip, f"systemctl show fleet-reconcile -p Result --value; git -C /opt/fleet-reconcile/fleet-config log --oneline -1 | cut -c1-48; "
-                      f"journalctl -u fleet-reconcile --since '{started}' --no-pager 2>/dev/null | sed 's/^[^]]*]: //' | tail -800", timeout=240)
+                      f"journalctl -u fleet-reconcile --since @{started} --no-pager 2>/dev/null | sed 's/^[^]]*]: //' | tail -n 5000", timeout=240)
     if rc == 255:
         return name, "finished, but its result could not be read (" + out[-70:] + ")", ""
     lines = out.splitlines()
