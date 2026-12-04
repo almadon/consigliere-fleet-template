@@ -15,8 +15,7 @@ Run from the root of this repo on your machine. None of them commits or pushes; 
 | `scripts/node.sh edit <name>` | Changes an existing node's tags or vars. |
 | `scripts/audit.sh` | (Read-only: it never starts a reconcile; use `reconcile-now.sh` for that.) A matrix of what every node has and lacks against `config/standards.yml` (nodes in its `ignore:` list are skipped). Also: `missing <feature>`, `node <name>`, `live [--ssh]` (checks the real hosts), `onboard`. |
 | `scripts/routes.sh [host]` | Lists every Traefik route per proxy host (names, backends, profiles) and the file each is defined in. The conflict check behind it also runs in `preflight.sh`. |
-| `scripts/publish.sh` | Adds a Traefik route (and optionally a console tile). See `publish-a-service.md`. |
-| `scripts/console.sh init` | Sets up the Muximux console. See `fleet-console.md`. |
+| `scripts/publish.sh` | Adds a Traefik route. See `publish-a-service.md`. |
 | `scripts/notify.sh relay --relay <host>` | Sets up alerts through Home Assistant Supernotify: checks the token (hidden input), lists people to choose from, offers a test alert, then tags the host, writes the settings and encrypts the secrets. `--hosts a,b` later adds senders. See `run-reporting.md`. |
 | `scripts/notify.sh init [--hosts <host>\|all]` | Turns on run reporting through Pushover: asks for your user key and app token (hidden), tags hosts `feat: [apprise]`, stores the secret `apprise.notify`. See `run-reporting.md`. |
 | `scripts/garage.sh init [--host <host>]` / `webui` | Sets up Garage (S3): tags the host `util: [garage]`, generates and encrypts the cluster secret, the admin API token and the web UI login. `webui` adds the last two to a secret made earlier. See `garage-s3.md`. |

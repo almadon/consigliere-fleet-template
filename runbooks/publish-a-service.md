@@ -4,7 +4,7 @@ Put a service on the internet behind one of the fleet's Traefik proxies:
 
     scripts/publish.sh
 
-It asks (or take `--host --domain --backend --profile --name --tile`):
+It asks (or take `--host --domain --backend --profile --name`):
 
 1. **Proxy host**: any host with `util: [traefik]` (your edge hosts).
 2. **Domain**: refused if it is already routed anywhere in `config/vars/`.
@@ -12,7 +12,6 @@ It asks (or take `--host --domain --backend --profile --name --tile`):
    (`traefik_server_networks`), or `http://100.x.y.z:port` for a service on another tailnet node.
 4. **Security profile**: `app` (default: headers, HSTS, tight CSP), `relaxed` (no CSP), `strict`, `framed`
    (may be put in a frame), `none`.
-5. **Console tile** (optional): a group name from `muximux_groups` in `config/vars/group/util_muximux.yml`.
 
 It appends one line to the domain's file, `config/routes/<domain>.yml` (named after the certificate that covers the name; created if needed; with `via: <host>` when the host is not
 that file's default), then runs the preflight and shows

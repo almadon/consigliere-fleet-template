@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""Publish a service: add a Traefik route on the right proxy host (and optionally a console tile).
+"""Publish a service: add a Traefik route on the right proxy host.
 
   scripts/publish.sh [--host <host>] [--name wiki] [--domain wiki.example.com] [--backend http://myhost:3000]
-                     [--profile app|strict|relaxed|framed|none] [--tile "Group"]
+                     [--profile app|strict|relaxed|framed|none]
 
 Anything not given on the command line is asked for. It appends one line to the domain's route file, config/routes/<domain>.yml (created if missing; the domain is
-the one named after the certificate that covers the name, for example example.com or ctrl.example.com), with `via: <host>` when the host is not the file's default,
-appends a tile to config/vars/group/util_muximux.yml
-when you give a tile group, then runs the fleet preflight and shows the diff. Nothing is committed or pushed.
+the one named after the certificate that covers the name, for example example.com or ctrl.example.com), with `via: <host>` when the host is not the file's default, then runs the fleet preflight and shows the diff. Nothing is committed or pushed.
 Reminders it prints: the DNS record (point it at the proxy host), and the certificate that must cover the domain.
 """
 import glob
@@ -20,7 +18,6 @@ import next_steps
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 HOSTS = os.path.join(ROOT, "config", "inventory", "hosts.yml")
-CONSOLE = os.path.join(ROOT, "config", "vars", "group", "util_muximux.yml")
 PROFILES = ["app", "strict", "relaxed", "framed", "none"]
 
 
@@ -113,9 +110,6 @@ def main(argv):
     name = opt(argv, "--name") or ask("Short route name", domain.split(".")[0])
     if not re.match(r"^[a-z0-9-]+$", name or ""):
         die("the route name may use lowercase letters, digits and hyphens only")
-    tile = opt(argv, "--tile")
-    if tile is None and sys.stdin.isatty():
-        tile = ask("Add a console tile? Group name, or empty for none", "") or None
 
     zone, cert = zone_for(domain)
     path = os.path.join(ROOT, "config", "routes", f"{zone}.yml")
@@ -132,10 +126,6 @@ def main(argv):
     via = "" if default_via == host else f", via: {host}"
     append_to_list(path, "routes", f"  - {{name: {name}, host: {domain}, backend: \"{backend}\"{prof}{via}}}")
     print(f"Added route {domain} -> {backend} to config/routes/{zone}.yml" + (f" (via {host})" if via else ""))
-    if tile:
-        title = name.replace("-", " ").title()
-        append_to_list(CONSOLE, "muximux_apps", f"  - {{name: {title}, url: \"https://{domain}\", group: {tile}}}")
-        print(f"Added console tile '{title}' (group {tile}; the group must exist in muximux_groups)")
 
     p = subprocess.run([os.path.join(ROOT, "scripts", "preflight.sh"), "--strict"], cwd=ROOT, capture_output=True, text=True)
     print("Preflight:", "ok" if p.returncode == 0 else "FAILED\n" + (p.stdout + p.stderr)[-600:])

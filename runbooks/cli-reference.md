@@ -75,8 +75,8 @@ Prints, per proxy host, each route (host names, backend, security profile, name)
 repeated route name or two routes matching the same request.
 
 ### `scripts/publish.sh`: publish a service
-`publish.sh [--host H] [--name N] [--domain D] [--backend URL] [--profile app|strict|relaxed|framed|none] [--tile "Group"]`: adds a route to `config/routes/<domain>.yml` (`via` the host)
-and optionally a console tile. Anything not given is asked. Refuses a domain that is already routed. Prints the DNS and certificate reminders. See `publish-a-service.md`.
+`publish.sh [--host H] [--name N] [--domain D] [--backend URL] [--profile app|strict|relaxed|framed|none]`: adds a route to `config/routes/<domain>.yml` (`via` the host)
+Anything not given is asked. Refuses a domain that is already routed. Prints the DNS and certificate reminders. See `publish-a-service.md`.
 
 ## Secrets and access
 
@@ -99,7 +99,6 @@ Create the certificate in Cert Warden first, under exactly this name. Then this 
 
 | Script | Does |
 |---|---|
-| `console.sh init [--host <host>]` | Fleet console (Muximux): asks for the Pocket ID client id and secret, tags the host `util: [muximux]`, writes `muximux.server`. Env: `MUXIMUX_CLIENT_ID`, `MUXIMUX_CLIENT_SECRET` |
 | `observability.sh init [--host <host>]` | Loki + Grafana: asks for Grafana's Pocket ID client, generates the admin password, tags `util: [loki, grafana]`, writes `grafana.server`. Env: `GRAFANA_CLIENT_ID`, `GRAFANA_CLIENT_SECRET` |
 | `garage.sh init [--host <host>]` / `webui` | Garage (S3): tags `util: [garage]`, generates the cluster secret, admin token and web UI login in `garage.server`; `webui` adds the last two to a secret created earlier |
 | `notify.sh relay --relay <host> [--hosts a,b] [--url URL]` | Alerts through Home Assistant Supernotify; later `notify.sh relay --hosts a,b` adds senders. All or nothing; see `run-reporting.md` |
