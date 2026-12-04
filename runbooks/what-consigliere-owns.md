@@ -12,7 +12,7 @@ cmdr's Launchpad shows the split with a badge on each tool:
 | Badge | Meaning |
 |---|---|
 | **repo-managed** | the repo sets all of its settings; changes made in the app are put back at the next run |
-| **shared** | the repo sets part of it (tiles, data sources, jobs); the rest is yours and is kept |
+| **shared** | the repo sets part of it (data sources, jobs); the rest is yours and is kept |
 | **your settings** | only the deployment is managed; settings live inside the app |
 
 (Names, meanings and colours: `cmdr_mgmt_kinds` in the framework role, overridable in `config/vars/group/util_cmdr.yml`; a tool gets its badge with `mgmt: repo | mixed | ui`.)
@@ -21,7 +21,6 @@ cmdr's Launchpad shows the split with a badge on each tool:
 
 | Service | Repo owns | You own (kept across runs) |
 |---|---|---|
-| **CtrlZen** (Muximux) | the deployment, the sign-in settings and the listen address; the tiles in `util_muximux.yml` are only the starting set, written once on the first run (`muximux_repo_owns_tiles: false`) | everything else: tiles, groups, theme, navigation, health, users, set in its own UI. Set `muximux_repo_owns_tiles: true` to have the repo own the tiles it declares instead |
 | **cmdr** | everything: the page, tools, commands, tag kinds, badges | nothing (read-only page) |
 | **Traefik** (every proxy host) | all routes, middlewares, headers, certificates' wiring | nothing |
 | **Grafana** | sign-in, the provisioned data sources (Loki, VictoriaMetrics), provisioned dashboards (read-only) | dashboards, folders, alert rules and users you create in the UI |
@@ -38,19 +37,6 @@ It was a repo-managed or shared setting. Make the change in this repo (the file 
 
 ## If you want a setting to stop being managed
 
-Remove it from the repo's variables. For CtrlZen tiles that also removes them from the console; for most other things the role simply stops writing it and
+Remove it from the repo's variables. For most things the role then simply stops writing it and
 whatever is on the host stays as it is until you change it.
 
-## Keeping the repo's copy of UI settings (two-way, by hand)
-
-The repo should hold what the apps hold, without taking the UI away from you. `scripts/settings.sh` moves settings in either direction **only when you ask**, so an edit made in
-the UI is never overwritten behind your back:
-
-| Command | Direction | What it does |
-|---|---|---|
-| `scripts/settings.sh status` | none | says what differs between the live app and the repo's copy |
-| `scripts/settings.sh pull` | UI → repo | saves the live settings to `config/state/<app>.yaml`; review with `git diff`, then commit |
-| `scripts/settings.sh push --yes` | repo → UI | replaces the live settings with the repo's copy (a backup is kept next to the file) and restarts the app |
-
-A rebuilt host starts from the repo's copy: the role seeds the app from it on its first run. Today this covers CtrlZen (`config/state/ctrlzen.yaml`); sign-in settings are never copied,
-and a setting whose name looks like a secret stops the pull. Apprise (its channels hold tokens, so a copy would be encrypted) and Grafana dashboards are the next candidates.

@@ -2,8 +2,9 @@
 
 `https://cmdr.ctrl.example.com`, served by the host tagged `util: [cmdr]`. One page that shows every host (from this repo: what it is, what it provides and runs, its routes),
 its live status (from Loki: is it sending logs, did its last reconcile succeed, the exposure scan) and a launch button for every admin tool,
-including the names that only open on the LAN or tailnet (for example an internal-only domain). Read-only: it shows and links. The Muximux console (`cz.ctrl.example.com`)
-can embed it. Pocket ID cannot be shown in a frame, so the first load of a session inside Muximux shows a small "Sign in" panel that opens the sign-in in a tab and reloads itself when done; after that the frame works until the session expires (8 hours).
+including the names that only open on the LAN or tailnet (for example an internal-only domain). Read-only: it shows and links.
+
+Pocket ID cannot be shown in a frame. If you embed cmdr in another page (`cmdr_frame_ancestors` says who may), the first load of a session shows a small "Sign in" panel that opens the sign-in in a tab and reloads itself when done; after that the frame works until the session expires (8 hours).
 
 ## First setup
 
